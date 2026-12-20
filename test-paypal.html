@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>TEST – kein echtes PayPal</title>
+<style>body{margin:0;background:#2b2d32;color:#f2efe6;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:18vh 24px 0}b{color:#ff8a3d;font-size:30px;display:block;margin:8px 0}</style></head>
+<body><p>In der echten App öffnet sich hier PayPal mit</p><b id="b">…</b><p>Das ist die <strong>Testversion</strong>: Es wird nichts bezahlt.<br>Geh einfach zurück zur App.</p>
+<script>var n=Number(new URLSearchParams(location.search).get('betrag'));document.getElementById('b').textContent=(isFinite(n)?n:0).toFixed(2).replace('.',',')+' €';</script></body></html>
