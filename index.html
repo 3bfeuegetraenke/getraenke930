@@ -17,11 +17,22 @@
 <style>
   html, body { margin: 0; height: 100%; background: #2b2d32; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .wartet { visibility: hidden; }
+  #info { color: #f2efe6; font: 17px/1.5 system-ui, sans-serif; text-align: center; padding: 22vh 24px 0; }
+  #info button { font: inherit; font-weight: 700; padding: 12px 22px; border: 0; border-radius: 12px; background: #f2c300; color: #2b2d32; }
+  #problem, .fehler #laedt { display: none; }
+  .fehler #problem { display: block; }
 </style>
 </head>
 <body>
 <!-- Die eigentliche App (Google Apps Script) wird hier eingebettet. Diese Seite liefert nur Symbol und Namen. -->
-<iframe id="app" title="Getränke 930" allow="clipboard-write"></iframe>
+<div id="info">
+  <p id="laedt">Lädt …</p>
+  <div id="problem">
+    <p><b>Die App lässt sich gerade nicht öffnen.</b><br>Prüfe dein Internet und versuch es nochmal. Klappt es nicht, öffne den Link in einem privaten Tab.</p>
+    <button id="nochmal" type="button">Nochmal versuchen</button>
+  </div>
+</div>
 <script>
 (function () {
   // Adresse der Strichliste (fester Link der Google-Web-App)
@@ -38,7 +49,32 @@
     }
   } catch (e) { /* ohne Speicher geht es auch, dann eben über den Link */ }
   var s = q.toString();
-  document.getElementById('app').src = APP + (s ? '?' + s : '');
+  // App anzeigen. Ist jemand mit mehreren Google-Konten angemeldet, zeigt Google manchmal eine Fehlerseite statt der App.
+  // Erkennung: Die App enthält immer ein inneres Fenster, Googles Fehlerseite keins. Dann zweiter Versuch ohne
+  // Google-Anmeldung (credentialless, kann Chrome/Edge – Safari schickt die Anmeldung hier ohnehin nicht mit).
+  function laden(url, ohne) {
+    var f = document.createElement('iframe'), da = false;
+    f.title = document.title;
+    f.allow = 'clipboard-write';
+    if (ohne) f.credentialless = true;
+    f.className = 'wartet';
+    function zeigen() { if (!da) { da = true; clearInterval(takt); f.className = ''; } }
+    function istApp() { try { return f.contentWindow.length > 0; } catch (e) { return true; } }
+    var takt = setInterval(function () { if (istApp()) zeigen(); }, 100);
+    f.onload = function () {
+      setTimeout(function () {
+        if (da || !f.isConnected) return;
+        if (istApp()) return zeigen();
+        clearInterval(takt); f.remove();
+        if (!ohne && 'credentialless' in HTMLIFrameElement.prototype) laden(url, true);
+        else document.body.className = 'fehler';
+      }, 400);
+    };
+    f.src = url;
+    document.body.appendChild(f);
+  }
+  document.getElementById('nochmal').onclick = function () { location.reload(); };
+  laden(APP + (s ? '?' + s : ''));
   // „Abmelden“ in der App → gemerkten persönlichen Link vergessen
   window.addEventListener('message', function (e) {
     if (!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin)) return;
